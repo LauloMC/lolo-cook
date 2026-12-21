@@ -123,6 +123,11 @@ textarea.small{min-height:64px;}
 .remind{background:var(--accent-soft);color:var(--accent);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;}
 #viewer img{max-width:100%;max-height:none;border-radius:8px;}
+.seltop{background:var(--accent-soft);border-radius:6px;padding:10px 12px;margin-bottom:12px;}
+.seltop.empty-sel{color:var(--muted);font-size:13px;background:var(--chip);}
+.seltop-h{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--accent);font-size:14px;}
+.seltop .selchip{background:var(--surface);}
+.seltop .selbar{margin:8px 0;}
 /* ---- thème art déco : jaune, orange, rouge ---- */
 :root{
   --bg:#fdf5e4; --surface:#fffdf7; --ink:#2b1a12; --muted:#7b6350; --line:#ecd7b0;
@@ -186,6 +191,7 @@ footer::before{content:"◆ ◆ ◆";display:block;color:var(--gold);letter-spac
 
 <section class="panel" id="panel-biblio" hidden>
   <h2 class="sec">Bibliothèque <span style="font-size:14px;color:var(--muted);font-family:inherit">· <span id="lib-count"></span></span></h2>
+  <div id="sel-top"></div>
   <div class="allerg">⚠️ Allergie : mollusques bivalves (huîtres, moules, Saint-Jacques…) — vérifier les sauces asiatiques (sauce huître !). Pas de mayo · poivrons seulement mixés · oignon/ail en morceaux retirables (poudre OK).</div>
   <input type="search" id="lib-search" placeholder="Rechercher (nom, tag, ingrédient…)" autocomplete="off">
   <div class="filters" id="lib-filters" style="margin-top:10px">
@@ -194,6 +200,7 @@ footer::before{content:"◆ ◆ ◆";display:block;color:var(--gold);letter-spac
     <button data-f="goûter">Goûters</button>
     <button data-f="base">Bases</button>
     <button data-f="testé">Testées</button>
+    <button data-f="sélection">Ma sélection</button>
   </div>
   <div id="lib-list"><p class="empty">Chargement…</p></div>
 </section>
@@ -384,13 +391,35 @@ function fullHtml(r){
   if((r.comm||[]).length)s+="<h4>Notes</h4><ul>"+r.comm.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul>";
   return s+"</div>";
 }
+/* Rappel de la sélection en cours, en haut de l'onglet Recettes. */
+function renderSelTop(){
+  const v=$("sel-top");
+  const slugs=Object.keys(SEL).filter(s=>RT[s]).sort((a,b)=>RT[a].nom.localeCompare(RT[b].nom,"fr"));
+  if(!slugs.length){v.innerHTML=`<div class="seltop empty-sel">Ma sélection est vide — touche « ＋ Ma sélection » sur les recettes de ta semaine.</div>`;return;}
+  v.innerHTML=`<div class="seltop"><div class="seltop-h"><strong>Ma sélection · ${slugs.length}</strong><button class="btn sec small danger" id="sel-top-clear">Vider</button></div>
+    <div class="selbar">`+slugs.map(sl=>`<span class="selchip">${esc(RT[sl].nom)} <button data-unsel="${esc(sl)}" aria-label="retirer ${esc(RT[sl].nom)}">✕</button></span>`).join("")+`</div>
+    <button class="btn small" id="sel-top-go">Composer ma semaine →</button></div>`;
+  v.querySelectorAll("[data-unsel]").forEach(b=>b.addEventListener("click",()=>toggleSel(b.dataset.unsel)));
+  $("sel-top-clear").addEventListener("click",clearSel);
+  $("sel-top-go").addEventListener("click",()=>{show("semaine");setTimeout(()=>$("selection-view").scrollIntoView({behavior:"smooth"}),50);});
+}
+/* Vide la sélection, après confirmation explicite. */
+function clearSel(){
+  const n=Object.keys(SEL).filter(s=>RT[s]).length;
+  if(!n){toast("Ta sélection est déjà vide.");return;}
+  if(!confirm("Vider ta sélection ?\n\n"+n+" recette"+(n>1?"s":"")+" et les jours assignés seront retirés. La semaine déjà publiée et la liste de courses ne changent pas."))return;
+  SELDOC={slugs:{},jours:{},gouter:"",maj:today()};SEL=SELDOC.slugs;
+  renderSelection();renderLib();save("selection");toast("Sélection vidée.");
+}
 function renderLib(){
+  renderSelTop();
   const listEl=$("lib-list");
   const all=Object.entries(RT);
   if(!all.length){listEl.innerHTML="<p class='empty'>"+(READY?"Bibliothèque vide — ajoute ta première recette dans « Ajouter ».":"Chargement…")+"</p>";$("lib-count").textContent="0";return;}
   const q=libQuery.trim().toLowerCase();
   const items=all.filter(([slug,r])=>{
-    if(libFilter!=="tout"&&!(libFilter==="testé"?r.note!=null:r.type===libFilter))return false;
+    if(libFilter==="sélection"){if(!SEL[slug])return false;}
+    else if(libFilter!=="tout"&&!(libFilter==="testé"?r.note!=null:r.type===libFilter))return false;
     if(!q)return true;
     const hay=(r.nom+" "+(r.tags||[]).join(" ")+" "+(r.ing||[]).map(i=>i.n).join(" ")+" "+(r.desc||"")).toLowerCase();
     return q.split(/\s+/).every(w=>hay.includes(w));
@@ -450,7 +479,7 @@ function renderSelection(){
     gouters.map(sl=>`<option value="${esc(sl)}"${SELDOC.gouter===sl?" selected":""}>${esc(RT[sl].nom)}</option>`).join("")+
     `</select></div></div>`;
   s+=`<div class="selbar" style="margin-top:12px"><label class="ck" style="padding:0"><input type="checkbox" id="pub-courses" checked><span>Générer aussi la liste de courses</span></label></div>`;
-  s+=`<div class="selbar"><button class="btn" id="pub-semaine">📅 Publier ma semaine</button><button class="btn sec small" id="gen-courses">🛒 Courses seules</button><button class="btn sec small" id="sel-clear">Vider ma sélection</button></div>`;
+  s+=`<div class="selbar"><button class="btn" id="pub-semaine">📅 Publier ma semaine</button><button class="btn sec small" id="gen-courses">🛒 Courses seules</button><button class="btn sec small danger" id="sel-clear">Vider ma sélection</button></div>`;
   s+=`</div>`;
   v.innerHTML=s;
   v.querySelectorAll("[data-unsel]").forEach(b=>b.addEventListener("click",()=>toggleSel(b.dataset.unsel)));
@@ -458,8 +487,7 @@ function renderSelection(){
   const sg=v.querySelector("select[data-gouter]");if(sg)sg.addEventListener("change",()=>{SELDOC.gouter=sg.value;saveSel();});
   $("pub-semaine").addEventListener("click",publishSemaine);
   $("gen-courses").addEventListener("click",genCourses);
-  $("sel-clear").addEventListener("click",e=>armed(e.currentTarget,"Sûre ? Re-clique",()=>{
-    SELDOC={slugs:{},jours:{},gouter:"",maj:today()};SEL=SELDOC.slugs;renderSelection();renderLib();save("selection");}));
+  $("sel-clear").addEventListener("click",clearSel);
 }
 function modeFor(slug,prevSame){const r=RT[slug];if(!r)return"";
   if(!(r.batch||[]).length)return"à cuisiner le soir — "+(r.ts||"");
