@@ -12,9 +12,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lolo Cook">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#faf6ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#211d18" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap">
+<meta name="theme-color" content="#fdf5e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1411" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@500;600;700&display=swap">
 <style>
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;padding-top:env(safe-area-inset-top,0px)}
@@ -123,6 +123,44 @@ textarea.small{min-height:64px;}
 .remind{background:var(--accent-soft);color:var(--accent);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;}
 #viewer img{max-width:100%;max-height:none;border-radius:8px;}
+/* ---- thème art déco : jaune, orange, rouge ---- */
+:root{
+  --bg:#fdf5e4; --surface:#fffdf7; --ink:#2b1a12; --muted:#7b6350; --line:#ecd7b0;
+  --accent:#b9480d; --accent-soft:#fde3c0; --warm:#b3261e; --warm-soft:#fbded6;
+  --chip:#f8e9cb; --done:#a08c78; --gold:#e3a21a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1411; --surface:#281c17; --ink:#f7ead6; --muted:#bba48c; --line:#47352b;
+    --accent:#ffa04d; --accent-soft:#4a3020; --warm:#ff7d68; --warm-soft:#4c2621;
+    --chip:#35271f; --done:#7d6a59; --gold:#f2c14e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1411; --surface:#281c17; --ink:#f7ead6; --muted:#bba48c; --line:#47352b;
+  --accent:#ffa04d; --accent-soft:#4a3020; --warm:#ff7d68; --warm-soft:#4c2621;
+  --chip:#35271f; --done:#7d6a59; --gold:#f2c14e;
+}
+h1,h2,h3,.day .d{font-family:"Josefin Sans","Futura","Avenir Next","Century Gothic",sans-serif;}
+header.top{border-bottom:4px double var(--gold);padding-block:20px 8px;align-items:center;}
+header.top h1{text-transform:uppercase;letter-spacing:.16em;font-size:24px;font-weight:700;
+  background:linear-gradient(100deg,var(--gold),var(--accent) 55%,var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent;}
+h2.sec{text-transform:uppercase;letter-spacing:.08em;font-size:18px;font-weight:700;}
+h2.sec::before{content:"◆";color:var(--gold);font-size:.6em;margin-right:8px;vertical-align:.25em;}
+.grp h3,.lib-card h3,.box h3{letter-spacing:.02em;font-weight:700;}
+.day .d{text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;font-weight:700;color:var(--accent);}
+nav.tabs{border-bottom:1px solid var(--gold);}
+nav.tabs{gap:0;}
+nav.tabs button{border-radius:4px;text-transform:uppercase;letter-spacing:0;font-size:10.5px;padding:8px 1px;flex:1 1 auto;}
+nav.tabs button[aria-selected="true"],.btn:not(.sec),.filters button.on{background:linear-gradient(135deg,var(--accent),var(--warm));color:var(--bg);}
+.filters button.on{border-color:var(--accent);}
+.btn{border-radius:5px;letter-spacing:.02em;}
+.lib-card,.box,.inbox-item,.note-box{border-radius:6px;border-top:3px double var(--gold);}
+.allerg,.remind{border-radius:6px;}
+.badge,.chip,.selchip,.filters button{border-radius:3px;}
+.stars{color:var(--accent);}
+footer::before{content:"◆ ◆ ◆";display:block;color:var(--gold);letter-spacing:.5em;font-size:9px;margin-bottom:8px;}
+
 </style>
 </head>
 <body>
